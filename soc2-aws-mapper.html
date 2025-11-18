@@ -1,0 +1,987 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SOC 2 Control Mapping - AWS Shared Responsibility</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', sans-serif;
+            background: #0a0e1a;
+            color: #e4e8f0;
+            line-height: 1.6;
+            overflow-x: hidden;
+        }
+
+        .noise {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0.03;
+            pointer-events: none;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 400 400' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' /%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' /%3E%3C/svg%3E");
+        }
+
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 40px 20px;
+            position: relative;
+            z-index: 1;
+        }
+
+        header {
+            margin-bottom: 60px;
+        }
+
+        .header-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+
+        .logo-section {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .logo {
+            width: 50px;
+            height: 50px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            box-shadow: 0 4px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .title-section h1 {
+            font-size: 32px;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+            color: #ffffff;
+            margin-bottom: 5px;
+        }
+
+        .title-section p {
+            color: #8b92a7;
+            font-size: 14px;
+        }
+
+        .header-stats {
+            display: flex;
+            gap: 20px;
+        }
+
+        .stat-box {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            padding: 12px 20px;
+            backdrop-filter: blur(10px);
+        }
+
+        .stat-label {
+            font-size: 11px;
+            color: #8b92a7;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 4px;
+        }
+
+        .stat-value {
+            font-size: 20px;
+            font-weight: 700;
+            color: #ffffff;
+        }
+
+        .progress-bar-container {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 40px;
+        }
+
+        .progress-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 12px;
+        }
+
+        .progress-label {
+            font-size: 13px;
+            font-weight: 600;
+            color: #8b92a7;
+        }
+
+        .progress-percentage {
+            font-size: 13px;
+            font-weight: 700;
+            color: #667eea;
+        }
+
+        .progress-bar {
+            height: 8px;
+            background: rgba(255, 255, 255, 0.08);
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            border-radius: 4px;
+            width: 0%;
+            transition: width 0.6s cubic-bezier(0.65, 0, 0.35, 1);
+        }
+
+        .workspace {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-bottom: 40px;
+        }
+
+        .panel {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 16px;
+            padding: 30px;
+            backdrop-filter: blur(10px);
+        }
+
+        .panel-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 25px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .panel-icon {
+            width: 36px;
+            height: 36px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+        }
+
+        .aws-icon {
+            background: linear-gradient(135deg, #ff9a00 0%, #ff6a00 100%);
+        }
+
+        .soc2-icon {
+            background: linear-gradient(135deg, #00d4ff 0%, #0099ff 100%);
+        }
+
+        .panel-title {
+            font-size: 18px;
+            font-weight: 700;
+            color: #ffffff;
+        }
+
+        .card {
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 12px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            position: relative;
+        }
+
+        .card:hover {
+            background: rgba(255, 255, 255, 0.06);
+            border-color: rgba(255, 255, 255, 0.15);
+            transform: translateX(4px);
+        }
+
+        .card.selected {
+            background: linear-gradient(135deg, rgba(102, 126, 234, 0.15) 0%, rgba(118, 75, 162, 0.15) 100%);
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.2);
+        }
+
+        .card.mapped {
+            background: linear-gradient(135deg, rgba(16, 185, 129, 0.15) 0%, rgba(5, 150, 105, 0.15) 100%);
+            border-color: #10b981;
+            box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.2);
+        }
+
+        .card.mapped::after {
+            content: '✓';
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            width: 24px;
+            height: 24px;
+            background: #10b981;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            font-weight: bold;
+            color: white;
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 10px;
+            gap: 10px;
+        }
+
+        .card-id {
+            font-size: 11px;
+            color: #667eea;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .card-badge {
+            font-size: 10px;
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+        }
+
+        .badge-aws {
+            background: rgba(255, 154, 0, 0.15);
+            color: #ff9a00;
+        }
+
+        .badge-security {
+            background: rgba(0, 212, 255, 0.15);
+            color: #00d4ff;
+        }
+
+        .badge-availability {
+            background: rgba(147, 51, 234, 0.15);
+            color: #9333ea;
+        }
+
+        .card-title {
+            font-size: 15px;
+            font-weight: 600;
+            color: #ffffff;
+            margin-bottom: 8px;
+            line-height: 1.4;
+        }
+
+        .card-description {
+            font-size: 13px;
+            color: #8b92a7;
+            line-height: 1.5;
+        }
+
+        .connection-hint {
+            background: linear-gradient(135deg, rgba(251, 191, 36, 0.1) 0%, rgba(245, 158, 11, 0.1) 100%);
+            border: 1px solid rgba(251, 191, 36, 0.3);
+            border-radius: 12px;
+            padding: 16px 20px;
+            margin-bottom: 30px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            opacity: 0;
+            transform: translateY(-10px);
+            transition: all 0.3s ease;
+        }
+
+        .connection-hint.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .connection-hint-icon {
+            font-size: 20px;
+        }
+
+        .connection-hint-text {
+            font-size: 13px;
+            color: #fbbf24;
+            font-weight: 500;
+        }
+
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+        }
+
+        .summary-card {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 12px;
+            padding: 24px;
+            backdrop-filter: blur(10px);
+        }
+
+        .summary-card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+
+        .summary-card-title {
+            font-size: 13px;
+            color: #8b92a7;
+            font-weight: 500;
+        }
+
+        .summary-card-icon {
+            font-size: 20px;
+        }
+
+        .summary-card-value {
+            font-size: 32px;
+            font-weight: 700;
+            color: #ffffff;
+            margin-bottom: 8px;
+        }
+
+        .summary-card-description {
+            font-size: 12px;
+            color: #8b92a7;
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 12px;
+            margin-top: 30px;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border-radius: 10px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            border: none;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.05);
+            color: #e4e8f0;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.08);
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            background: rgba(255, 255, 255, 0.95);
+            color: #0a0e1a;
+            padding: 16px 24px;
+            border-radius: 12px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            opacity: 0;
+            transform: translateY(20px);
+            transition: all 0.3s ease;
+            z-index: 1000;
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        .toast.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .toast.success {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            color: white;
+        }
+
+        .toast.error {
+            background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+            color: white;
+        }
+
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            backdrop-filter: blur(4px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 2000;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .modal-overlay.show {
+            display: flex;
+            opacity: 1;
+        }
+
+        .modal {
+            background: #0a0e1a;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 16px;
+            padding: 40px;
+            max-width: 700px;
+            width: 90%;
+            max-height: 80vh;
+            overflow-y: auto;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+            transform: scale(0.9);
+            transition: transform 0.3s ease;
+        }
+
+        .modal-overlay.show .modal {
+            transform: scale(1);
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .modal-title {
+            font-size: 24px;
+            font-weight: 700;
+            color: #ffffff;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .modal-close {
+            width: 36px;
+            height: 36px;
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: #8b92a7;
+            font-size: 20px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s ease;
+        }
+
+        .modal-close:hover {
+            background: rgba(255, 255, 255, 0.1);
+            color: #ffffff;
+        }
+
+        .mapping-item {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 16px;
+        }
+
+        .mapping-item-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 12px;
+        }
+
+        .mapping-arrow {
+            font-size: 20px;
+            color: #667eea;
+        }
+
+        .mapping-section {
+            margin-bottom: 8px;
+        }
+
+        .mapping-label {
+            font-size: 11px;
+            color: #8b92a7;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 4px;
+        }
+
+        .mapping-code {
+            font-size: 13px;
+            font-weight: 600;
+            color: #667eea;
+            margin-bottom: 4px;
+        }
+
+        .mapping-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: #ffffff;
+            margin-bottom: 4px;
+        }
+
+        .mapping-desc {
+            font-size: 12px;
+            color: #8b92a7;
+            line-height: 1.5;
+        }
+
+        @media (max-width: 1024px) {
+            .workspace {
+                grid-template-columns: 1fr;
+            }
+            
+            .header-stats {
+                width: 100%;
+                justify-content: space-between;
+            }
+        }
+
+        @media (max-width: 640px) {
+            .title-section h1 {
+                font-size: 24px;
+            }
+            
+            .summary-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="noise"></div>
+    
+    <div class="container">
+        <header>
+            <div class="header-top">
+                <div class="logo-section">
+                    <div class="logo">🔐</div>
+                    <div class="title-section">
+                        <h1>SOC 2 Control Mapping</h1>
+                        <p>AWS Shared Responsibility Model</p>
+                    </div>
+                </div>
+                
+                <div class="header-stats">
+                    <div class="stat-box">
+                        <div class="stat-label">Mapped</div>
+                        <div class="stat-value" id="mappedCount">0/5</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-label">Completion</div>
+                        <div class="stat-value" id="completionPercent">0%</div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="progress-bar-container">
+                <div class="progress-header">
+                    <div class="progress-label">Overall Progress</div>
+                    <div class="progress-percentage" id="progressText">0 of 5 controls mapped</div>
+                </div>
+                <div class="progress-bar">
+                    <div class="progress-fill" id="progressFill"></div>
+                </div>
+            </div>
+        </header>
+
+        <div class="connection-hint" id="connectionHint">
+            <span class="connection-hint-icon">💡</span>
+            <span class="connection-hint-text" id="hintText">Select an AWS responsibility to begin mapping</span>
+        </div>
+
+        <div class="workspace">
+            <div class="panel">
+                <div class="panel-header">
+                    <div class="panel-icon aws-icon">☁️</div>
+                    <div class="panel-title">AWS Responsibilities</div>
+                </div>
+                <div id="awsCards"></div>
+            </div>
+
+            <div class="panel">
+                <div class="panel-header">
+                    <div class="panel-icon soc2-icon">🛡️</div>
+                    <div class="panel-title">SOC 2 Trust Services</div>
+                </div>
+                <div id="soc2Cards"></div>
+            </div>
+        </div>
+
+        <div class="summary-grid">
+            <div class="summary-card">
+                <div class="summary-card-header">
+                    <div class="summary-card-title">Security Controls</div>
+                    <div class="summary-card-icon">🔒</div>
+                </div>
+                <div class="summary-card-value" id="securityCount">0</div>
+                <div class="summary-card-description">CC6.x and CC7.x criteria mapped</div>
+            </div>
+
+            <div class="summary-card">
+                <div class="summary-card-header">
+                    <div class="summary-card-title">Availability Controls</div>
+                    <div class="summary-card-icon">⚡</div>
+                </div>
+                <div class="summary-card-value" id="availabilityCount">0</div>
+                <div class="summary-card-description">A1.x criteria mapped</div>
+            </div>
+
+            <div class="summary-card">
+                <div class="summary-card-header">
+                    <div class="summary-card-title">Compliance Score</div>
+                    <div class="summary-card-icon">📊</div>
+                </div>
+                <div class="summary-card-value" id="complianceScore">0%</div>
+                <div class="summary-card-description">Overall mapping accuracy</div>
+            </div>
+        </div>
+
+        <div class="action-buttons">
+            <button class="btn btn-primary" onclick="showMappingGuide()">
+                <span>📖</span>
+                <span>View Mapping Guide</span>
+            </button>
+            <button class="btn btn-secondary" onclick="resetMappings()">
+                <span>🔄</span>
+                <span>Reset All</span>
+            </button>
+        </div>
+    </div>
+
+    <div class="toast" id="toast">
+        <span id="toastIcon">✓</span>
+        <span id="toastMessage">Mapping successful!</span>
+    </div>
+
+    <div class="modal-overlay" id="modalOverlay" onclick="closeModal(event)">
+        <div class="modal" onclick="event.stopPropagation()">
+            <div class="modal-header">
+                <div class="modal-title">
+                    <span>📖</span>
+                    <span>SOC 2 Mapping Guide</span>
+                </div>
+                <button class="modal-close" onclick="closeModal()">✕</button>
+            </div>
+            <div id="modalContent"></div>
+        </div>
+    </div>
+
+    <script>
+        const awsData = [
+            {
+                id: 'aws1',
+                code: 'AWS-PHY-001',
+                title: 'Physical Security of Data Centers',
+                desc: 'AWS manages physical security controls including facility access, environmental controls, and hardware lifecycle management',
+                mapping: 'soc1'
+            },
+            {
+                id: 'aws2',
+                code: 'AWS-NET-002',
+                title: 'Network Infrastructure Security',
+                desc: 'AWS maintains network infrastructure including routers, switches, load balancers, and DDoS protection at the infrastructure level',
+                mapping: 'soc2'
+            },
+            {
+                id: 'aws3',
+                code: 'AWS-VRT-003',
+                title: 'Virtualization Infrastructure',
+                desc: 'AWS manages hypervisor and virtualization layers enabling multi-tenancy, resource isolation, and compute abstraction',
+                mapping: 'soc3'
+            },
+            {
+                id: 'aws4',
+                code: 'AWS-MGD-004',
+                title: 'Managed Service Maintenance',
+                desc: 'AWS handles patching, updates, and security maintenance for managed services like RDS, Lambda, ECS, and S3',
+                mapping: 'soc4'
+            },
+            {
+                id: 'aws5',
+                code: 'AWS-AVL-005',
+                title: 'Infrastructure Availability & Redundancy',
+                desc: 'AWS ensures high availability through multi-AZ architecture, redundant systems, automated failover, and disaster recovery capabilities',
+                mapping: 'soc5'
+            }
+        ];
+
+        const soc2Data = [
+            {
+                id: 'soc1',
+                code: 'CC6.6',
+                title: 'Physical Access Controls',
+                desc: 'Security: The entity implements physical access controls to protect against unauthorized physical access to facilities and system components',
+                category: 'Security'
+            },
+            {
+                id: 'soc2',
+                code: 'CC6.1',
+                title: 'Logical Access Security',
+                desc: 'Security: Network security measures prevent unauthorized access and protect system boundaries from external threats',
+                category: 'Security'
+            },
+            {
+                id: 'soc3',
+                code: 'CC6.2',
+                title: 'System Authorization & Design',
+                desc: 'Security: The entity authorizes, designs, develops, and maintains secure system operations to meet security objectives',
+                category: 'Security'
+            },
+            {
+                id: 'soc4',
+                code: 'CC7.2',
+                title: 'System Monitoring & Vulnerability Management',
+                desc: 'Security: Continuous monitoring of system components for anomalies, vulnerabilities, and timely remediation of identified issues',
+                category: 'Security'
+            },
+            {
+                id: 'soc5',
+                code: 'A1.2',
+                title: 'System Availability & Performance',
+                desc: 'Availability: The entity maintains and monitors system infrastructure to support availability commitments and system requirements',
+                category: 'Availability'
+            }
+        ];
+
+        let selectedAWS = null;
+        let mappings = {};
+
+        function renderCards() {
+            const awsContainer = document.getElementById('awsCards');
+            const soc2Container = document.getElementById('soc2Cards');
+
+            awsContainer.innerHTML = awsData.map(item => `
+                <div class="card" data-id="${item.id}" onclick="selectAWS('${item.id}')">
+                    <div class="card-header">
+                        <div class="card-id">${item.code}</div>
+                        <div class="card-badge badge-aws">AWS</div>
+                    </div>
+                    <div class="card-title">${item.title}</div>
+                    <div class="card-description">${item.desc}</div>
+                </div>
+            `).join('');
+
+            soc2Container.innerHTML = soc2Data.map(item => `
+                <div class="card" data-id="${item.id}" onclick="mapToSOC2('${item.id}')">
+                    <div class="card-header">
+                        <div class="card-id">${item.code}</div>
+                        <div class="card-badge ${item.category === 'Security' ? 'badge-security' : 'badge-availability'}">
+                            ${item.category}
+                        </div>
+                    </div>
+                    <div class="card-title">${item.title}</div>
+                    <div class="card-description">${item.desc}</div>
+                </div>
+            `).join('');
+        }
+
+        function selectAWS(id) {
+            document.querySelectorAll('.card[data-id^="aws"]').forEach(card => {
+                card.classList.remove('selected');
+            });
+            
+            document.querySelector(`.card[data-id="${id}"]`).classList.add('selected');
+            selectedAWS = id;
+            
+            showHint('Now select the corresponding SOC 2 control on the right');
+        }
+
+        function mapToSOC2(id) {
+            if (!selectedAWS) {
+                showToast('Please select an AWS responsibility first', 'error');
+                return;
+            }
+
+            const awsItem = awsData.find(item => item.id === selectedAWS);
+            
+            if (awsItem.mapping === id) {
+                mappings[selectedAWS] = id;
+                
+                document.querySelector(`.card[data-id="${id}"]`).classList.add('mapped');
+                document.querySelector(`.card[data-id="${selectedAWS}"]`).classList.remove('selected');
+                
+                showToast('Perfect match! Mapping completed successfully', 'success');
+                
+                selectedAWS = null;
+                hideHint();
+                updateStats();
+            } else {
+                showToast('Incorrect mapping. Try a different control', 'error');
+            }
+        }
+
+        function updateStats() {
+            const totalMapped = Object.keys(mappings).length;
+            const percentage = (totalMapped / 5) * 100;
+            
+            document.getElementById('mappedCount').textContent = `${totalMapped}/5`;
+            document.getElementById('completionPercent').textContent = `${Math.round(percentage)}%`;
+            document.getElementById('progressFill').style.width = `${percentage}%`;
+            document.getElementById('progressText').textContent = `${totalMapped} of 5 controls mapped`;
+            document.getElementById('complianceScore').textContent = `${Math.round(percentage)}%`;
+            
+            let securityCount = 0;
+            let availabilityCount = 0;
+            
+            Object.values(mappings).forEach(socId => {
+                const item = soc2Data.find(s => s.id === socId);
+                if (item.category === 'Security') securityCount++;
+                if (item.category === 'Availability') availabilityCount++;
+            });
+            
+            document.getElementById('securityCount').textContent = securityCount;
+            document.getElementById('availabilityCount').textContent = availabilityCount;
+
+            if (totalMapped === 5) {
+                setTimeout(() => {
+                    showToast('Congratulations! All controls mapped successfully 🎉', 'success');
+                }, 500);
+            }
+        }
+
+        function showHint(text) {
+            const hint = document.getElementById('connectionHint');
+            document.getElementById('hintText').textContent = text;
+            hint.classList.add('show');
+        }
+
+        function hideHint() {
+            document.getElementById('connectionHint').classList.remove('show');
+        }
+
+        function showToast(message, type = 'success') {
+            const toast = document.getElementById('toast');
+            const icon = document.getElementById('toastIcon');
+            const msg = document.getElementById('toastMessage');
+            
+            icon.textContent = type === 'success' ? '✓' : '✗';
+            msg.textContent = message;
+            
+            toast.className = `toast ${type} show`;
+            
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 3000);
+        }
+
+        function showMappingGuide() {
+            const modalContent = document.getElementById('modalContent');
+            
+            let html = '';
+            
+            awsData.forEach((aws, index) => {
+                const soc = soc2Data.find(s => s.id === aws.mapping);
+                
+                html += `
+                    <div class="mapping-item">
+                        <div class="mapping-item-header">
+                            <span style="font-size: 20px; font-weight: 700; color: #667eea;">${index + 1}</span>
+                        </div>
+                        
+                        <div class="mapping-section">
+                            <div class="mapping-label">AWS Shared Responsibility</div>
+                            <div class="mapping-code">${aws.code}</div>
+                            <div class="mapping-title">${aws.title}</div>
+                            <div class="mapping-desc">${aws.desc}</div>
+                        </div>
+                        
+                        <div class="mapping-arrow">↓</div>
+                        
+                        <div class="mapping-section">
+                            <div class="mapping-label">SOC 2 Trust Services Criteria</div>
+                            <div class="mapping-code">${soc.code} - ${soc.category}</div>
+                            <div class="mapping-title">${soc.title}</div>
+                            <div class="mapping-desc">${soc.desc}</div>
+                        </div>
+                    </div>
+                `;
+            });
+            
+            modalContent.innerHTML = html;
+            document.getElementById('modalOverlay').classList.add('show');
+        }
+
+        function closeModal(event) {
+            if (event && event.target !== event.currentTarget) return;
+            document.getElementById('modalOverlay').classList.remove('show');
+        }
+
+        function resetMappings() {
+            const hasMappings = Object.keys(mappings).length > 0;
+            
+            if (!hasMappings) {
+                showToast('No mappings to reset', 'error');
+                return;
+            }
+            
+            mappings = {};
+            selectedAWS = null;
+            
+            document.querySelectorAll('.card').forEach(card => {
+                card.classList.remove('selected', 'mapped');
+            });
+            
+            hideHint();
+            updateStats();
+            showToast('All mappings have been reset successfully', 'success');
+            
+            setTimeout(() => {
+                showHint('Select an AWS responsibility to begin mapping');
+            }, 500);
+        }
+
+        // Initialize
+        renderCards();
+        updateStats();
+        setTimeout(() => showHint('Select an AWS responsibility to begin mapping'), 500);
+    </script>
+</body>
+</html>
